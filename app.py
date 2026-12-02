@@ -1,4 +1,4 @@
-
+from auditoria import auditar_planilha
 import io
 import pandas as pd
 import streamlit as st
