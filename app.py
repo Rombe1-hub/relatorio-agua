@@ -404,12 +404,13 @@ elif pagina == "Relatórios":
         "com texto, gráficos, conclusões e recomendações."
     )
 
+
 elif pagina == "Exportação":
 
     st.markdown("## 📤 Exportação")
     st.info(
         "Este módulo permitirá exportar relatórios "
-        em PDF, Word e Excel."
+        "em PDF, Word e Excel."
     )
 
 elif pagina == "Configurações":
