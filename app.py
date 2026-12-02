@@ -138,7 +138,14 @@ if "dados" not in st.session_state:
 
 if "nome_ficheiro" not in st.session_state:
     st.session_state.nome_ficheiro = ""
+if "ficheiro_bytes" not in st.session_state:
+    st.session_state.ficheiro_bytes = None
 
+if "folha" not in st.session_state:
+    st.session_state.folha = None
+
+if "problemas_auditoria" not in st.session_state:
+    st.session_state.problemas_auditoria = None
 # =========================================================
 # MENU LATERAL
 # =========================================================
@@ -367,17 +374,101 @@ elif pagina == "Importação":
             st.session_state.dados.head(20),
             use_container_width=True
         )
-
+st.session_state.ficheiro_bytes = ficheiro.getvalue()
+st.session_state.folha = folha
+st.session_state.problemas_auditoria = None
 # =========================================================
 # OUTRAS PÁGINAS - ESTRUTURA INICIAL
 # =========================================================
 
+
 elif pagina == "Auditoria":
 
-    st.markdown("## 🔍 Auditoria de Dados")
-    st.info(
-        "Este módulo será desenvolvido na próxima fase. "
-        "Vai identificar erros, duplicações e inconsistências."
+    st.markdown("## 🔍 Auditoria de Planilhas Excel")
+
+    if st.session_state.dados is None:
+        st.warning("Primeiro importe uma planilha Excel.")
+
+    else:
+        st.markdown(
+            "Verificação da qualidade, integridade e "
+            "consistência dos dados."
+        )
+
+        if st.button("🔎 Executar auditoria", type="primary"):
+
+            nome = st.session_state.nome_ficheiro.lower()
+
+            extensao = (
+                ".xls" if nome.endswith(".xls")
+                and not nome.endswith(".xlsx")
+                else ".xlsx"
+            )
+
+            st.session_state.problemas_auditoria = (
+                auditar_planilha(
+                    st.session_state.dados,
+                    st.session_state.ficheiro_bytes,
+                    st.session_state.folha,
+                    extensao
+                )
+            )
+
+        resultado = st.session_state.problemas_auditoria
+
+        if resultado is not None:
+
+            if resultado.empty:
+                st.success("Não foram identificados problemas "
+                           "pelas verificações disponíveis.")
+
+            else:
+                total = len(resultado)
+
+                altas = int(
+                    (resultado["Gravidade"] == "Alta").sum()
+                )
+
+                medias = int(
+                    (resultado["Gravidade"] == "Média").sum()
+                )
+
+                baixas = int(
+                    (resultado["Gravidade"] == "Baixa").sum()
+                )
+
+                c1, c2, c3, c4 = st.columns(4)
+
+                c1.metric("Problemas", total)
+                c2.metric("Gravidade alta", altas)
+                c3.metric("Gravidade média", medias)
+                c4.metric("Gravidade baixa", baixas)
+
+                st.markdown("### Problemas identificados")
+
+                st.dataframe(
+                    resultado,
+                    use_container_width=True,
+                    hide_index=True
+                )
+
+                st.markdown("### Distribuição por gravidade")
+
+                st.bar_chart(
+                    resultado["Gravidade"].value_counts()
+                )
+
+                st.markdown("### Exportar resultado da auditoria")
+
+                st.download_button(
+                    "📥 Descarregar auditoria em CSV",
+                    data=resultado.to_csv(
+                        index=False
+                    ).encode("utf-8-sig"),
+                    file_name="auditoria_excel.csv",
+                    mime="text/csv"
+                )
+
     )
 
 elif pagina == "Análise Financeira":
